@@ -1,0 +1,37 @@
+[90m= [39m[34;4mIlluminate\Support\Collection[39;24m {#5336
+    [34mall[39m: [
+      {#5386
+        +"[1mtitle[22m": "[32mSoftware Engineer[39m",
+        +"[1msearch_vector[22m": [36mnull[39m,
+      },
+      {#5385
+        +"[1mtitle[22m": "[32mData Scientist[39m",
+        +"[1msearch_vector[22m": [36mnull[39m,
+      },
+      {#5388
+        +"[1mtitle[22m": "[32mFrontend Developer[39m",
+        +"[1msearch_vector[22m": [36mnull[39m,
+      },
+      {#5514
+        +"[1mtitle[22m": "[32mBackend Developer[39m",
+        +"[1msearch_vector[22m": [36mnull[39m,
+      },
+      {#655
+        +"[1mtitle[22m": "[32mDevOps Engineer[39m",
+        +"[1msearch_vector[22m": [36mnull[39m,
+      },
+      {#5827
+        +"[1mtitle[22m": "[32mUI/UX Designer[39m",
+        +"[1msearch_vector[22m": [36mnull[39m,
+      },
+      {#5835
+        +"[1mtitle[22m": "[32mFull Stack Developer[39m",
+        +"[1msearch_vector[22m": [36mnull[39m,
+      },
+      {#5807
+        +"[1mtitle[22m": "[32mResidential Real Estate Consultant[39m",
+        +"[1msearch_vector[22m": [36mnull[39m,
+      },
+    ],
+  }
+

@@ -1,0 +1,1657 @@
+openapi: 3.0.0
+
+info:
+  version: '1.0'
+  title: 'UniCareers Web API'
+  description: 'Web Resources Specification (A7) for UniCareers Vertical Prototype'
+
+servers:
+  - url: http://localhost:8000
+    description: Development server
+
+tags:
+  - name: 'M01: Authentication'
+    description: 'Resources for login, registration, password recovery, and account security.'
+
+paths:
+
+  ############################################ LOGIN ############################################
+
+  /login:
+    get:
+      operationId: R101
+      summary: 'R101: Login Form'
+      description: 'Displays the user login form. If the user is already authenticated, redirects to the homepage. Access: PUB'
+      tags:
+        - 'M01: Authentication'
+      responses:
+        '200':
+          description: 'OK. Returns the HTML login page.'
+        '302':
+          description: 'Redirect. User is already logged in.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/home'
+
+    post:
+      operationId: R102
+      summary: 'R102: Login Action'
+      description: 'Processes the login credentials. Creates a session if successful. Access: PUB'
+      tags:
+        - 'M01: Authentication'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                  description: 'User email address'
+                password:
+                  type: string
+                  format: password
+                  description: 'User password'
+                remember_me:
+                  type: boolean
+                  description: 'If true, keeps the session active for longer.'
+              required:
+                - email
+                - password
+      responses:
+        '302':
+          description: 'Success or Failure Redirect.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                success_seeker:
+                  value: '/home'
+                  summary: 'Login success'
+                success_admin:
+                  value: '/admin/dashboard'
+                  summary: 'Admin login success'
+                failure:
+                  value: '/login?error=invalid_credentials'
+                  summary: 'Invalid credentials'
+        '403':
+          description: 'Forbidden. Account is banned or suspended.'
+        '429':
+          description: 'Too Many Requests. Rate limit exceeded for login attempts.'
+
+  ############################################ LOGOUT ############################################
+
+  /logout:
+    post:
+      operationId: R103
+      summary: 'R103: Logout Action'
+      description: 'Terminates the user session. Access: USR'
+      tags:
+        - 'M01: Authentication'
+      responses:
+        '302':
+          description: 'Redirect. Returns the user to the landing page.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/'
+
+  ############################################ REGISTRATION ############################################
+
+  /register:
+    get:
+      operationId: R104
+      summary: 'R104: Register Form'
+      description: 'Displays the user registration form. Access: PUB'
+      tags:
+        - 'M01: Authentication'
+      responses:
+        '200':
+          description: 'OK. Returns the HTML registration page.'
+        '302':
+          description: 'Redirect. User is already logged in.'
+
+    post:
+      operationId: R105
+      summary: 'R105: Register Action'
+      description: 'Processes new user registration. Access: PUB'
+      tags:
+        - 'M01: Authentication'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Full name of the user or Company Name'
+                username:
+                  type: string
+                  description: 'Unique handle for the user'
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  format: password
+                  minLength: 8
+                confirm_password:
+                  type: string
+                  format: password
+                user_role:
+                  type: string
+                  enum: ['seeker', 'employer']
+                  description: 'The type of account being created.'
+              required:
+                - name
+                - username
+                - email
+                - password
+                - confirm_password
+                - user_role
+      responses:
+        '302':
+          description: 'Success or Failure Redirect.'
+          headers:
+            Location:
+              schema:
+                type: string
+              examples:
+                success:
+                  value: '/login?status=registered'
+                  summary: 'Registration successful'
+                failure:
+                  value: '/register?error=email_taken'
+                  summary: 'Registration failed'
+        '400':
+          description: 'Bad Request. Passwords do not match or validation failed.'
+
+  ############################################ PASSWORD RECOVERY ############################################
+
+  /password/forgot:
+    get:
+      operationId: R106
+      summary: 'R106: Forgot Password Form'
+      description: 'Displays form to request a password reset link. Access: PUB'
+      tags:
+        - 'M01: Authentication'
+      responses:
+        '200':
+          description: 'OK. Show form.'
+
+    post:
+      operationId: R107
+      summary: 'R107: Send Reset Link'
+      description: 'Generates a reset token and emails it to the user. Access: PUB'
+      tags:
+        - 'M01: Authentication'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+              required:
+                - email
+      responses:
+        '302':
+          description: 'Redirect. Always redirects to "Check Email" page to prevent email enumeration.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/password/sent'
+
+  /password/reset/{token}:
+    get:
+      operationId: R108
+      summary: 'R108: Reset Password Form'
+      description: 'Validates the token and displays the new password form. Access: PUB'
+      tags:
+        - 'M01: Authentication'
+      parameters:
+        - in: path
+          name: token
+          schema:
+            type: string
+          required: true
+          description: 'The validation token sent via email'
+      responses:
+        '200':
+          description: 'OK. Token valid, show form.'
+        '302':
+          description: 'Redirect. Token invalid or expired.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/password/forgot?error=invalid_token'
+
+    post:
+      operationId: R109
+      summary: 'R109: Reset Password Action'
+      description: 'Updates the user password using the token. Access: PUB'
+      tags:
+        - 'M01: Authentication'
+      parameters:
+        - in: path
+          name: token
+          schema:
+            type: string
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  format: password
+                confirm_password:
+                  type: string
+                  format: password
+              required:
+                - password
+                - confirm_password
+      responses:
+        '302':
+          description: 'Success. Password changed.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/login?status=password_reset'
+
+  ############################################ ACCOUNT SETTINGS ############################################
+
+  /account/change-password:
+    get:
+      operationId: R110
+      summary: 'R110: Change Password Form'
+      description: 'Show form to change password while logged in. Access: USR'
+      tags:
+        - 'M01: Authentication'
+      responses:
+        '200':
+          description: 'OK. Show form.'
+
+    post:
+      operationId: R111
+      summary: 'R111: Change Password Action'
+      description: 'Updates the current authenticated user password. Access: USR'
+      tags:
+        - 'M01: Authentication'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                current_password:
+                  type: string
+                  format: password
+                new_password:
+                  type: string
+                  format: password
+                confirm_new_password:
+                  type: string
+                  format: password
+              required:
+                - current_password
+                - new_password
+                - confirm_new_password
+      responses:
+        '302':
+          description: 'Success. Redirect to profile.'
+        '403':
+          description: 'Forbidden. Current password incorrect.'
+
+  /account/delete:
+    get:
+      operationId: R112
+      summary: 'R112: Delete Account Confirmation'
+      description: 'Show a warning page before account deletion. Access: USR'
+      tags:
+        - 'M01: Authentication'
+      responses:
+        '200':
+          description: 'OK. Show warning UI.'
+
+    post:
+      operationId: R113
+      summary: 'R113: Delete Account Action'
+      description: 'Permanently deletes the user account and data. Access: USR'
+      tags:
+        - 'M01: Authentication'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                password:
+                  type: string
+                  format: password
+                  description: 'Require password to confirm deletion'
+              required:
+                - password
+      responses:
+        '302':
+          description: 'Success. Account deleted, redirect to landing page.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/'
+        '403':
+          description: 'Forbidden. Password incorrect.'
+
+	############################################ M02: USER PROFILE ############################################
+
+  # 1. VIEW PROFILE (Public & Private)
+  /profile/{id}:
+    get:
+      operationId: R201
+      summary: 'R201: View User Profile'
+      description: 'Displays the public profile of a user. If it is a Seeker, shows CV highlights. If Employer, shows Company page. Access: PUB, USR'
+      tags:
+        - 'M02: User Profile'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: 'The User ID'
+      responses:
+        '200':
+          description: 'OK. Returns profile HTML page.'
+        '404':
+          description: 'Not Found. User does not exist.'
+        '302':
+          description: 'Redirect. If the profile is private/banned.'
+
+  /profile/me:
+    get:
+      operationId: R202
+      summary: 'R202: View My Profile'
+      description: 'Convenience endpoint that redirects the logged-in user to their own profile ID. Access: USR'
+      tags:
+        - 'M02: User Profile'
+      responses:
+        '302':
+          description: 'Redirect to /profile/{id}'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/profile/42'
+        '401':
+          description: 'Unauthorized. User not logged in.'
+
+  # 2. EDIT PROFILE INFO (Standard Text Fields)
+  /profile/edit:
+    get:
+      operationId: R203
+      summary: 'R203: Edit Profile Form'
+      description: 'Displays the form to edit text-based profile information. Access: OWN'
+      tags:
+        - 'M02: User Profile'
+      responses:
+        '200':
+          description: 'OK. Show edit form.'
+        '401':
+          description: 'Unauthorized.'
+
+    post:
+      operationId: R204
+      summary: 'R204: Edit Profile Action'
+      description: 'Updates user text details (Name, Bio, Location, Website). Access: OWN'
+      tags:
+        - 'M02: User Profile'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Display Name or Company Name'
+                bio:
+                  type: string
+                  description: 'Short biography or Company description'
+                location:
+                  type: string
+                  description: 'City/Region'
+                website:
+                  type: string
+                  format: uri
+                  description: 'External portfolio or company site'
+                phone:
+                  type: string
+                  description: 'Contact number'
+              required:
+                - name
+      responses:
+        '302':
+          description: 'Success. Redirect to profile page.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/profile/42'
+        '400':
+          description: 'Bad Request. Validation failed.'
+
+  # 3. PROFILE PICTURE MANAGEMENT (Binary Uploads)
+  /profile/avatar/upload:
+    post:
+      operationId: R205
+      summary: 'R205: Upload Profile Picture'
+      description: 'Uploads and updates the user avatar image. Access: OWN'
+      tags:
+        - 'M02: User Profile'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                avatar:
+                  type: string
+                  format: binary
+                  description: 'Image file (JPG/PNG, max 2MB)'
+              required:
+                - avatar
+      responses:
+        '302':
+          description: 'Success. Image processed. Redirect to profile.'
+        '400':
+          description: 'Bad Request. Invalid file type or size.'
+        '422':
+          description: 'Unprocessable Entity. No file selected.'
+
+  /profile/avatar/delete:
+    post:
+      operationId: R206
+      summary: 'R206: Remove Profile Picture'
+      description: 'Reverts the user avatar to the default placeholder. Access: OWN'
+      tags:
+        - 'M02: User Profile'
+      responses:
+        '302':
+          description: 'Success. Redirect to profile.'
+
+  # 4. CURRICULUM VITAE (CV) MANAGEMENT (Seekers Only)
+  /profile/cv/upload:
+    post:
+      operationId: R207
+      summary: 'R207: Upload CV/Resume'
+      description: 'Uploads a PDF resume. Access: SEEK (Own)'
+      tags:
+        - 'M02: User Profile'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                cv_file:
+                  type: string
+                  format: binary
+                  description: 'Resume file (PDF only, max 5MB)'
+              required:
+                - cv_file
+      responses:
+        '302':
+          description: 'Success. CV saved.'
+        '403':
+          description: 'Forbidden. Employers cannot have CVs.'
+        '400':
+          description: 'Bad Request. File must be PDF.'
+
+  /profile/cv/download/{id}:
+    get:
+      operationId: R208
+      summary: 'R208: Download User CV'
+      description: 'Downloads the CV of a specific job seeker. Access: EMP, ADM, OWN'
+      tags:
+        - 'M02: User Profile'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'OK. Returns PDF file stream.'
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        '404':
+          description: 'Not Found. User has no CV uploaded.'
+        '403':
+          description: 'Forbidden. You do not have permission to view this CV.'
+
+  /profile/cv/delete:
+    post:
+      operationId: R209
+      summary: 'R209: Delete CV'
+      description: 'Permanently removes the uploaded CV. Access: OWN'
+      tags:
+        - 'M02: User Profile'
+      responses:
+        '302':
+          description: 'Success. Redirect to profile.'
+
+  # 5. SKILLS MANAGEMENT (Granular Updates)
+  /profile/skills/add:
+    post:
+      operationId: R210
+      summary: 'R210: Add Skill Tag'
+      description: 'Associates a new skill tag with the user profile. Access: OWN'
+      tags:
+        - 'M02: User Profile'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                skill_name:
+                  type: string
+                  description: 'e.g., "Python", "Communication"'
+              required:
+                - skill_name
+      responses:
+        '302':
+          description: 'Success. Redirects to profile anchor #skills.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/profile/42#skills'
+
+  /profile/skills/remove:
+    post:
+      operationId: R211
+      summary: 'R211: Remove Skill Tag'
+      description: 'Removes a skill tag from the user profile. Access: OWN'
+      tags:
+        - 'M02: User Profile'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                skill_id:
+                  type: integer
+              required:
+                - skill_id
+      responses:
+        '302':
+          description: 'Success. Redirects to profile anchor #skills.'
+	
+	############################################ M03: JOB LISTINGS (SEARCH & DISCOVERY) ############################################
+
+  # 1. ADVANCED SEARCH & LISTING
+  /jobs:
+    get:
+      operationId: R301
+      summary: 'R301: Browse and Search Jobs'
+      description: 'Main search engine for the platform. Supports keyword search, multifaceted filtering, and pagination. Access: PUB, USR'
+      tags:
+        - 'M03: Job Listings'
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+          description: 'Keywords (title, description, company name)'
+        - in: query
+          name: location
+          schema:
+            type: string
+          description: 'City or Region filter'
+        - in: query
+          name: category_id
+          schema:
+            type: integer
+          description: 'Filter by Job Category ID'
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: ['part-time', 'one-off', 'internship', 'temporary']
+          description: 'Filter by employment type'
+        - in: query
+          name: min_salary
+          schema:
+            type: number
+          description: 'Minimum hourly/lump-sum rate'
+        - in: query
+          name: sort
+          schema:
+            type: string
+            enum: ['newest', 'salary_high', 'salary_low', 'relevance']
+            default: 'newest'
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+          description: 'Pagination cursor'
+      responses:
+        '200':
+          description: 'OK. Returns HTML list of jobs matching criteria.'
+        '400':
+          description: 'Bad Request. Invalid parameter format (e.g., negative salary).'
+
+  # 2. SINGLE JOB DETAILS
+  /jobs/{id}:
+    get:
+      operationId: R302
+      summary: 'R302: View Job Details'
+      description: 'Displays the full details of a specific job posting, including employer info and related jobs. Access: PUB, USR'
+      tags:
+        - 'M03: Job Listings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'OK. Show job detail page.'
+        '404':
+          description: 'Not Found. Job ID does not exist or was deleted.'
+        '410':
+          description: 'Gone. Job is closed/expired (optional: might show "Closed" banner instead).'
+
+  # 3. SAVED JOBS (FAVORITES / BOOKMARKS)
+  /jobs/{id}/save:
+    post:
+      operationId: R303
+      summary: 'R303: Save Job (Favorite)'
+      description: 'Adds a job to the Seekers "Saved Jobs" list for later viewing. Access: SEEK'
+      tags:
+        - 'M03: Job Listings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Redirects back to the job page with a "Saved" indicator.'
+        '401':
+          description: 'Unauthorized. User must login to save jobs.'
+        '403':
+          description: 'Forbidden. Employers cannot save jobs.'
+
+  /jobs/{id}/unsave:
+    post:
+      operationId: R304
+      summary: 'R304: Unsave Job'
+      description: 'Removes a job from the Seekers "Saved Jobs" list. Access: SEEK'
+      tags:
+        - 'M03: Job Listings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Redirects back to job page or saved list.'
+
+  /my-saved-jobs:
+    get:
+      operationId: R305
+      summary: 'R305: View Saved Jobs'
+      description: 'Displays a list of all jobs saved by the current user. Access: SEEK'
+      tags:
+        - 'M03: Job Listings'
+      parameters:
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: 'OK. Show saved jobs UI.'
+        '401':
+          description: 'Unauthorized.'
+
+  # 4. CONTENT MODERATION (REPORTING)
+  /jobs/{id}/report:
+    get:
+      operationId: R306
+      summary: 'R306: Report Job Form'
+      description: 'Displays a form to report a job for violations (scam, offensive, incorrect). Access: USR'
+      tags:
+        - 'M03: Job Listings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'OK. Show report form.'
+        '401':
+          description: 'Unauthorized. Must be logged in to report.'
+
+    post:
+      operationId: R307
+      summary: 'R307: Report Job Action'
+      description: 'Submits a moderation report to the Admins. Access: USR'
+      tags:
+        - 'M03: Job Listings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  enum: ['scam', 'offensive', 'duplicate', 'expired', 'other']
+                description:
+                  type: string
+                  description: 'Additional details about the violation'
+              required:
+                - reason
+      responses:
+        '302':
+          description: 'Success. Redirect to job page with "Report Submitted" flash message.'
+        '400':
+          description: 'Bad Request. Missing reason.'
+
+	############################################ M04: EMPLOYER JOB POSTINGS ############################################
+
+  # 1. JOB CREATION
+  /jobs/create:
+    get:
+      operationId: R401
+      summary: 'R401: Create Job Form'
+      description: 'Displays the form to publish a new job opportunity. Access: EMP'
+      tags:
+        - 'M04: Employer Job Postings'
+      responses:
+        '200':
+          description: 'OK. Show creation form.'
+        '403':
+          description: 'Forbidden. Only Employer accounts can access this.'
+
+    post:
+      operationId: R402
+      summary: 'R402: Create Job Action'
+      description: 'Validates and stores a new job posting. Access: EMP'
+      tags:
+        - 'M04: Employer Job Postings'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: 'Job Headline (max 100 chars)'
+                description:
+                  type: string
+                  description: 'Detailed requirements and responsibilities (HTML allowed)'
+                category_id:
+                  type: integer
+                  description: 'ID of the job sector/category'
+                location:
+                  type: string
+                  description: 'City, Region, or "Remote"'
+                type:
+                  type: string
+                  enum: ['part-time', 'full-time', 'freelance', 'internship']
+                salary_amount:
+                  type: number
+                  description: 'Numeric value of payment'
+                salary_period:
+                  type: string
+                  enum: ['hour', 'month', 'year', 'project']
+                duration:
+                  type: string
+                  description: 'Expected duration (e.g. "3 months")'
+              required:
+                - title
+                - description
+                - category_id
+                - location
+                - type
+      responses:
+        '302':
+          description: 'Success. Redirects to the newly created job page.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/jobs/105'
+        '400':
+          description: 'Bad Request. Validation errors (e.g. missing fields).'
+        '403':
+          description: 'Forbidden. User is not an employer.'
+
+  # 2. JOB EDITING
+  /jobs/{id}/edit:
+    get:
+      operationId: R403
+      summary: 'R403: Edit Job Form'
+      description: 'Displays the form to edit an existing job posting. Access: OWN'
+      tags:
+        - 'M04: Employer Job Postings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'OK. Show edit form pre-filled with current data.'
+        '403':
+          description: 'Forbidden. You do not own this job posting.'
+        '404':
+          description: 'Not Found.'
+
+    post:
+      operationId: R404
+      summary: 'R404: Edit Job Action'
+      description: 'Updates the job details. Access: OWN'
+      tags:
+        - 'M04: Employer Job Postings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                description:
+                  type: string
+                location:
+                  type: string
+                salary_amount:
+                  type: number
+                is_active:
+                  type: boolean
+                  description: 'Toggle visibility without deleting'
+      responses:
+        '302':
+          description: 'Success. Redirect to job page.'
+        '403':
+          description: 'Forbidden. Not the owner.'
+
+  # 3. JOB STATE MANAGEMENT (CLOSE/DELETE)
+  /jobs/{id}/close:
+    post:
+      operationId: R405
+      summary: 'R405: Close Job (Mark Filled)'
+      description: 'Marks a job as "Closed" so it no longer accepts applications, but remains visible in history. Access: OWN'
+      tags:
+        - 'M04: Employer Job Postings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Status updated.'
+        '403':
+          description: 'Forbidden.'
+
+  /jobs/{id}/delete:
+    post:
+      operationId: R406
+      summary: 'R406: Delete Job'
+      description: 'Permanently removes a job posting and associated application data. Access: OWN, ADM'
+      tags:
+        - 'M04: Employer Job Postings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Redirect to Employer Dashboard.'
+        '403':
+          description: 'Forbidden.'
+
+  # 4. APPLICANT MANAGEMENT (EMPLOYER VIEW)
+  /jobs/{id}/applicants:
+    get:
+      operationId: R407
+      summary: 'R407: List Job Applicants'
+      description: 'Displays a list of all users who applied to this specific job. Access: OWN'
+      tags:
+        - 'M04: Employer Job Postings'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+        - in: query
+          name: filter
+          schema:
+            type: string
+            enum: ['all', 'pending', 'accepted', 'rejected']
+            default: 'all'
+      responses:
+        '200':
+          description: 'OK. Show applicant list UI.'
+        '403':
+          description: 'Forbidden. Only the job owner can see applicants.'
+
+  /applications/{app_id}/status:
+    post:
+      operationId: R408
+      summary: 'R408: Update Application Status'
+      description: 'Allows the employer to Accept or Reject an applicant. Triggers a notification to the seeker. Access: OWN'
+      tags:
+        - 'M04: Employer Job Postings'
+      parameters:
+        - in: path
+          name: app_id
+          schema:
+            type: integer
+          required: true
+          description: 'The ID of the application (not the user, not the job)'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: ['accepted', 'rejected', 'interview']
+                feedback:
+                  type: string
+                  description: 'Optional message to the applicant'
+              required:
+                - status
+      responses:
+        '302':
+          description: 'Success. Redirect back to applicant list.'
+        '403':
+          description: 'Forbidden. You do not own the job associated with this application.'
+
+	############################################ M05: JOB APPLICATIONS (SEEKER SIDE) ############################################
+
+  # 1. SUBMIT APPLICATION
+  /jobs/{id}/apply:
+    get:
+      operationId: R501
+      summary: 'R501: Application Form'
+      description: 'Displays the form to apply for a specific job. Allows selecting a stored CV. Access: SEEK'
+      tags:
+        - 'M05: Job Applications'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '200':
+          description: 'OK. Show application UI.'
+        '403':
+          description: 'Forbidden. Employers cannot apply for jobs.'
+        '409':
+          description: 'Conflict. User has already applied for this job.'
+
+    post:
+      operationId: R502
+      summary: 'R502: Submit Application Action'
+      description: 'Processes the job application. Links the chosen CV and cover letter to the job. Access: SEEK'
+      tags:
+        - 'M05: Job Applications'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: 'Job ID'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                cv_id:
+                  type: integer
+                  description: 'ID of the specific CV version to use'
+                cover_letter:
+                  type: string
+                  description: 'Personalized message to the employer'
+                phone_number:
+                  type: string
+                  description: 'Contact number for this specific application'
+              required:
+                - cv_id
+                - cover_letter
+      responses:
+        '302':
+          description: 'Success. Redirect to "My Applications" with success flash message.'
+          headers:
+            Location:
+              schema:
+                type: string
+                example: '/my-applications'
+        '400':
+          description: 'Bad Request. Missing CV or empty cover letter.'
+        '409':
+          description: 'Conflict. You have already applied to this job.'
+        '410':
+          description: 'Gone. This job is no longer accepting applications.'
+
+  # 2. MY APPLICATIONS (DASHBOARD)
+  /my-applications:
+    get:
+      operationId: R503
+      summary: 'R503: List My Applications'
+      description: 'Displays a dashboard of all jobs the user has applied to, categorized by status. Access: SEEK'
+      tags:
+        - 'M05: Job Applications'
+      parameters:
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: ['all', 'pending', 'interview', 'accepted', 'rejected', 'withdrawn']
+            default: 'all'
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: 'OK. Returns HTML list of applications.'
+        '401':
+          description: 'Unauthorized.'
+
+  # 3. SINGLE APPLICATION DETAILS
+  /applications/{id}:
+    get:
+      operationId: R504
+      summary: 'R504: View Application Details'
+      description: 'View the specific application sent, including the snapshot of the CV used and any employer feedback. Access: OWN'
+      tags:
+        - 'M05: Job Applications'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+          description: 'Application ID'
+      responses:
+        '200':
+          description: 'OK. Show details.'
+        '403':
+          description: 'Forbidden. You do not own this application.'
+
+  # 4. WITHDRAW APPLICATION
+  /applications/{id}/withdraw:
+    post:
+      operationId: R505
+      summary: 'R505: Withdraw Application'
+      description: 'Allows a seeker to retract their application before it is processed. Access: OWN'
+      tags:
+        - 'M05: Job Applications'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: false
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  description: 'Optional reason for withdrawal'
+      responses:
+        '302':
+          description: 'Success. Application status set to Withdrawn. Redirect to dashboard.'
+        '403':
+          description: 'Forbidden. Cannot withdraw a rejected or finalized application.'
+
+  # 5. ARCHIVE/DELETE HISTORY
+  /applications/{id}/delete:
+    post:
+      operationId: R506
+      summary: 'R506: Delete Application History'
+      description: 'Removes the application record from the users view (Soft Delete). Only allowed for closed/rejected applications. Access: OWN'
+      tags:
+        - 'M05: Job Applications'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Record removed from history.'
+        '400':
+          description: 'Bad Request. Cannot delete an active application (use Withdraw instead).'
+  
+  ############################################ M06: NOTIFICATIONS ############################################
+
+  # 1. VIEW NOTIFICATIONS
+  /notifications:
+    get:
+      operationId: R601
+      summary: 'R601: View Notifications'
+      description: 'Displays the user notifications center. Supports filtering by type and read status. Access: USR'
+      tags:
+        - 'M06: Notifications'
+      parameters:
+        - in: query
+          name: filter
+          schema:
+            type: string
+            enum: ['all', 'unread', 'read']
+            default: 'all'
+        - in: query
+          name: type
+          schema:
+            type: string
+            enum: ['application_update', 'new_job', 'system', 'invite']
+            description: 'Filter by notification category'
+        - in: query
+          name: page
+          schema:
+            type: integer
+            default: 1
+      responses:
+        '200':
+          description: 'OK. Returns HTML list of notifications.'
+        '401':
+          description: 'Unauthorized. Redirect to login.'
+
+  # 2. INTERACT WITH SINGLE NOTIFICATION
+  /notifications/{id}:
+    get:
+      operationId: R602
+      summary: 'R602: Follow Notification'
+      description: 'Redirects the user to the target resource (e.g., a specific Job or Application) and marks the notification as read automatically. Access: USR'
+      tags:
+        - 'M06: Notifications'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Redirect to the linked content (e.g. /jobs/105).'
+        '404':
+          description: 'Not Found. Notification does not exist.'
+        '403':
+          description: 'Forbidden. Notification belongs to another user.'
+
+  /notifications/{id}/delete:
+    post:
+      operationId: R603
+      summary: 'R603: Delete Notification'
+      description: 'Permanently removes a notification from the history. Access: OWN'
+      tags:
+        - 'M06: Notifications'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Reloads notification page.'
+        '403':
+          description: 'Forbidden.'
+
+  # 3. BULK ACTIONS
+  /notifications/read-all:
+    post:
+      operationId: R604
+      summary: 'R604: Mark All as Read'
+      description: 'Updates the status of all unread notifications to read. Access: USR'
+      tags:
+        - 'M06: Notifications'
+      responses:
+        '302':
+          description: 'Success. Redirects to notification center.'
+
+  # 4. AJAX / API UTILITIES (For UI Badge)
+  /api/notifications/count:
+    get:
+      operationId: R605
+      summary: 'R605: Get Unread Count'
+      description: 'Lightweight endpoint returning JSON. Used by the frontend to update the red badge on the navbar icon. Access: USR'
+      tags:
+        - 'M06: Notifications'
+      responses:
+        '200':
+          description: 'OK. Returns JSON count.'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  unread_count:
+                    type: integer
+                    example: 5
+        '401':
+          description: 'Unauthorized.'
+
+  # 5. NOTIFICATION SETTINGS
+  /settings/notifications:
+    get:
+      operationId: R606
+      summary: 'R606: Notification Settings Form'
+      description: 'Manage preferences for email digests vs push notifications. Access: USR'
+      tags:
+        - 'M06: Notifications'
+      responses:
+        '200':
+          description: 'OK. Show settings UI.'
+
+    post:
+      operationId: R607
+      summary: 'R607: Update Notification Settings'
+      description: 'Save notification preferences. Access: USR'
+      tags:
+        - 'M06: Notifications'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                email_new_job:
+                  type: boolean
+                  description: 'Receive emails for new job alerts'
+                email_application_status:
+                  type: boolean
+                  description: 'Receive emails when application status changes'
+                push_enabled:
+                  type: boolean
+      responses:
+        '302':
+          description: 'Success. Settings updated.'
+
+  ############################################ M07: ADMINISTRATION ############################################
+
+  # 1. ADMIN DASHBOARD
+  /admin/dashboard:
+    get:
+      operationId: R701
+      summary: 'R701: Admin Dashboard'
+      description: 'Displays system-wide statistics (User count, Active Jobs, Recent Reports). Access: ADM'
+      tags:
+        - 'M07: Administration'
+      responses:
+        '200':
+          description: 'OK. Show dashboard UI.'
+        '403':
+          description: 'Forbidden. User is not an Administrator.'
+
+  # 2. USER MANAGEMENT
+  /admin/users:
+    get:
+      operationId: R702
+      summary: 'R702: Manage Users'
+      description: 'List all registered users (Seekers and Employers) with search and filter capabilities. Access: ADM'
+      tags:
+        - 'M07: Administration'
+      parameters:
+        - in: query
+          name: q
+          schema:
+            type: string
+            description: 'Search by name or email'
+        - in: query
+          name: status
+          schema:
+            type: string
+            enum: ['active', 'blocked', 'all']
+            default: 'all'
+        - in: query
+          name: role
+          schema:
+            type: string
+            enum: ['seeker', 'employer']
+      responses:
+        '200':
+          description: 'OK. Returns HTML user list.'
+        '403':
+          description: 'Forbidden.'
+
+  /admin/users/{id}/block:
+    post:
+      operationId: R703
+      summary: 'R703: Block User'
+      description: 'Suspends a user account, preventing login and hiding their content. Access: ADM'
+      tags:
+        - 'M07: Administration'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+                  description: 'Internal note on why the user was blocked'
+              required:
+                - reason
+      responses:
+        '302':
+          description: 'Success. Redirects to user list with success message.'
+        '403':
+          description: 'Forbidden. Cannot block other Admins.'
+
+  /admin/users/{id}/unblock:
+    post:
+      operationId: R704
+      summary: 'R704: Unblock User'
+      description: 'Restores a suspended user account. Access: ADM'
+      tags:
+        - 'M07: Administration'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. User restored.'
+
+  /admin/users/{id}/delete:
+    post:
+      operationId: R705
+      summary: 'R705: Force Delete User'
+      description: 'Permanently removes a user and all their data (GDPR compliance or severe violation). Access: ADM'
+      tags:
+        - 'M07: Administration'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. User deleted.'
+
+  # 3. CONTENT MODERATION (JOBS)
+  /admin/jobs:
+    get:
+      operationId: R706
+      summary: 'R706: Manage Jobs'
+      description: 'List all jobs with focus on Reported items. Access: ADM'
+      tags:
+        - 'M07: Administration'
+      parameters:
+        - in: query
+          name: filter
+          schema:
+            type: string
+            enum: ['reported', 'all', 'expired']
+            default: 'reported'
+      responses:
+        '200':
+          description: 'OK. Show job moderation list.'
+
+  /admin/jobs/{id}/delete:
+    post:
+      operationId: R707
+      summary: 'R707: Admin Delete Job'
+      description: 'Force removal of a job posting that violates Terms of Service. Access: ADM'
+      tags:
+        - 'M07: Administration'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Job removed.'
+
+  # 4. SYSTEM CONFIGURATION (CATEGORIES)
+  /admin/categories:
+    get:
+      operationId: R708
+      summary: 'R708: Manage Categories'
+      description: 'View and manage job categories (e.g., IT, Hospitality, Retail). Access: ADM'
+      tags:
+        - 'M07: Administration'
+      responses:
+        '200':
+          description: 'OK. Show categories list.'
+
+    post:
+      operationId: R709
+      summary: 'R709: Create Category'
+      description: 'Add a new job category to the system. Access: ADM'
+      tags:
+        - 'M07: Administration'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  description: 'Category Name'
+                icon:
+                  type: string
+                  description: 'Icon class string (e.g. fa-code)'
+              required:
+                - name
+      responses:
+        '302':
+          description: 'Success. Category added.'
+        '400':
+          description: 'Bad Request. Category already exists.'
+
+  /admin/categories/{id}/delete:
+    post:
+      operationId: R710
+      summary: 'R710: Delete Category'
+      description: 'Removes a category. Logic must handle jobs currently in this category. Access: ADM'
+      tags:
+        - 'M07: Administration'
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: integer
+          required: true
+      responses:
+        '302':
+          description: 'Success. Category removed.'
+  
+  ############################################ M08: STATIC CONTENT & HELP ############################################
+
+  # 1. INFORMATIONAL PAGES
+  /about:
+    get:
+      operationId: R801
+      summary: 'R801: About Us'
+      description: 'Displays the platform mission, team, and history. Access: PUB'
+      tags:
+        - 'M08: Static Content & Help'
+      responses:
+        '200':
+          description: 'OK. Returns HTML.'
+
+  /features:
+    get:
+      operationId: R802
+      summary: 'R802: Main Features'
+      description: 'Marketing page highlighting benefits for Seekers and Employers. Access: PUB'
+      tags:
+        - 'M08: Static Content & Help'
+      responses:
+        '200':
+          description: 'OK. Returns HTML.'
+
+  # 2. SUPPORT & FAQ
+  /faq:
+    get:
+      operationId: R803
+      summary: 'R803: Frequently Asked Questions'
+      description: 'List of common questions and answers. Access: PUB'
+      tags:
+        - 'M08: Static Content & Help'
+      responses:
+        '200':
+          description: 'OK. Returns HTML.'
+
+  /contact:
+    get:
+      operationId: R804
+      summary: 'R804: Contact Form'
+      description: 'Displays the support contact form. Access: PUB'
+      tags:
+        - 'M08: Static Content & Help'
+      responses:
+        '200':
+          description: 'OK. Show form.'
+
+    post:
+      operationId: R805
+      summary: 'R805: Submit Contact Request'
+      description: 'Sends an email to the support team. Access: PUB'
+      tags:
+        - 'M08: Static Content & Help'
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                email:
+                  type: string
+                  format: email
+                subject:
+                  type: string
+                message:
+                  type: string
+              required:
+                - email
+                - message
+      responses:
+        '302':
+          description: 'Success. Redirect with "Message Sent" confirmation.'
+        '400':
+          description: 'Bad Request. Validation failed.'
+
+  # 3. LEGAL COMPLIANCE (GDPR)
+  /legal/privacy:
+    get:
+      operationId: R806
+      summary: 'R806: Privacy Policy'
+      description: 'Legal document detailing data handling. Access: PUB'
+      tags:
+        - 'M08: Static Content & Help'
+      responses:
+        '200':
+          description: 'OK.'
+
+  /legal/terms:
+    get:
+      operationId: R807
+      summary: 'R807: Terms of Service'
+      description: 'Legal terms for using the platform. Access: PUB'
+      tags:
+        - 'M08: Static Content & Help'
+      responses:
+        '200':
+          description: 'OK.'

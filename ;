@@ -1,0 +1,63 @@
+[90m= [39m[
+    {#5348
+      +"[1mtgname[22m": "[32mRI_ConstraintTrigger_a_24123[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5357
+      +"[1mtgname[22m": "[32mRI_ConstraintTrigger_a_24124[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5494
+      +"[1mtgname[22m": "[32mRI_ConstraintTrigger_a_24263[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5382
+      +"[1mtgname[22m": "[32mRI_ConstraintTrigger_a_24264[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5383
+      +"[1mtgname[22m": "[32mRI_ConstraintTrigger_a_24310[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5502
+      +"[1mtgname[22m": "[32mRI_ConstraintTrigger_a_24311[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5444
+      +"[1mtgname[22m": "[32mRI_ConstraintTrigger_c_24108[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5503
+      +"[1mtgname[22m": "[32mRI_ConstraintTrigger_c_24109[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5419
+      +"[1mtgname[22m": "[32mauto_close_expired_postings[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5501
+      +"[1mtgname[22m": "[32mcreate_notification_job_expiring[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5500
+      +"[1mtgname[22m": "[32memployer_edit_own_posting[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5499
+      +"[1mtgname[22m": "[32mjob_posting_search_trigger[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5808
+      +"[1mtgname[22m": "[32mjob_posting_search_update[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5517
+      +"[1mtgname[22m": "[32mjob_posting_search_vector_update[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+    {#5358
+      +"[1mtgname[22m": "[32msalary_consistency[39m",
+      +"[1mtgrelid[22m": "[32mjob_posting[39m",
+    },
+  ]
+
